@@ -1,0 +1,6 @@
+duckdb>=1.3
+pandas>=2.2
+fastapi>=0.115
+uvicorn
+slowapi
+prometheus-client
