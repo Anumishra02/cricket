@@ -48,14 +48,17 @@ class QueryRouter:
             ("boundar", "boundaries"),
             ("extras", "extras"),
             ("run rate", "run_rate"),
-            ("runs?|scor|orange cap|batsm|batter", "runs"),
+            (r"\bruns?\b|scor|orange cap|batsm|batter", "runs"),
         ]:
             if re.search(pattern, q):
                 break
         else:
             metric = ""
-        if re.search("standings|points table", q):
-            return QueryPlan("standings", "points", 10)
+        if re.search(r"\b(who won|champions?|winner)\b", q) and "cap" not in q:
+            return QueryPlan("winner", "winner")
+        if re.search(r"\b(standings|points|wins|losses|nrr)\b", q):
+            metric = next((m for m in ("wins", "losses", "nrr") if m in q), "points")
+            return QueryPlan("standings", metric, 10)
         if re.search("over.by.over|each over|every over", q):
             return QueryPlan("overs", "runs")
         span = re.search(r"overs?\s*(\d+)\s*(?:to|through|[-–])\s*(\d+)", q)
@@ -86,7 +89,7 @@ class QueryRouter:
             raise ValueError("Try asking about runs, wickets, boundaries or the points table.")
         if (
             re.search("highest|lowest|biggest", q)
-            and "score" in q
+            and re.search(r"\bscores?\b", q)
             and "scorer" not in q
             and (a, b) == (1, 20)
         ):

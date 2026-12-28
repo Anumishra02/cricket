@@ -49,23 +49,31 @@ class DuckDBEngine:
 
     def query(self, q, p, mid, inn):
         with duckdb.connect(DB, read_only=True) as db:
+            if p.intent == "winner":
+                if mid:
+                    return rows(
+                        db.execute(
+                            "select winner,title,played from matches where match_id=?", [mid]
+                        )
+                    )
+                return rows(
+                    db.execute("select winner,title,played from matches where stage='Final'")
+                )
+            teams = [t[0] for t in db.execute("select team from standings").fetchall()]
+            selected = [
+                t
+                for t in teams
+                if t.lower() in q
+                or re.search(r"\b" + "".join(word[0].lower() for word in t.split()) + r"\b", q)
+            ]
+            if len(selected) > 1 or (selected and re.search(r"\b(vs|against)\b", q)):
+                raise ValueError("Choose a single team or select a match.")
             if p.intent == "standings":
                 if mid:
                     raise ValueError("Select the season for standings.")
+                if selected:
+                    return rows(db.execute("select * from standings where team=?", selected))
                 return rows(db.execute("select * from standings order by points desc,nrr desc"))
-            if p.intent in ("team_score", "individual"):
-                table = "innings" if p.intent == "team_score" else "batting_performances"
-                order = "asc" if "lowest" in q else "desc"
-                where = "where match_id=? and innings_no=?" if mid else ""
-                return rows(
-                    db.execute(
-                        f"select {table}.*,title,played from {table} join matches using(match_id) {where} order by runs {order},match_id limit ?",
-                        ([mid, inn] if mid else []) + [p.limit],
-                    )
-                )
-            metric = p.metric
-            bowling = metric in ("economy", "wickets", "bowling_average")
-            table = "tournament_bowling" if bowling else "tournament_batting"
             names = [
                 r[0]
                 for r in db.execute(
@@ -73,9 +81,33 @@ class DuckDBEngine:
                 ).fetchall()
             ]
             player = identify(q, names)
+            if player and selected:
+                raise ValueError("Choose either a player or a team.")
+            if selected:
+                q = q.replace(selected[0].lower(), "")
+            if player and p.intent == "team_score":
+                p.intent = "individual"
+            if p.intent in ("team_score", "individual"):
+                table = "innings" if p.intent == "team_score" else "batting_performances"
+                order = "asc" if "lowest" in q else "desc"
+                where = "where match_id=? and innings_no=?" if mid else ""
+                args = [mid, inn] if mid else []
+                if player or selected:
+                    where += (" and " if where else "where ") + ("player=?" if player else "team=?")
+                    args.append(player or selected[0])
+                return rows(
+                    db.execute(
+                        f"select {table}.*,title,played from {table} join matches using(match_id) {where} order by runs {order},match_id limit ?",
+                        args + [p.limit],
+                    )
+                )
+            metric = p.metric
+            bowling = metric in ("economy", "wickets", "bowling_average")
+            table = "tournament_bowling" if bowling else "tournament_batting"
             phase = (p.start, p.end) != (1, 20)
             if (
                 not mid
+                and not selected
                 and not phase
                 and (player or p.intent == "leaders")
                 and metric
@@ -111,6 +143,7 @@ class DuckDBEngine:
                 )
             if (
                 not player
+                and not selected
                 and re.search(r"\b(did|does|his|her|by)\b", q)
                 and p.intent == "total"
                 and "over by over" not in q
@@ -127,6 +160,9 @@ class DuckDBEngine:
                 )
             where = "where match_id=? and innings_no=?" if mid else ""
             df = db.execute("select * from deliveries " + where, [mid, inn] if mid else []).df()
+            if selected:
+                field = "opponent" if bowling and not re.search(r"fell|lost", q) else "team"
+                df = df[df[field] == selected[0]]
             stats = StatsEngine(df, p)
             if player:
                 d = stats.data

@@ -85,3 +85,23 @@ def test_service(monkeypatch):
     assert client.post("/infer", json=payload).status_code == 401
     data = client.post("/infer", json=payload, headers={"X-API-Key": "testing"}).json()
     assert not data["llm_used"] and data["answer"] == "Yuzvendra Chahal · 27 wickets"
+
+
+def test_entities():
+    assert engine.ask("Who won IPL 2022?")["answer"] == "Gujarat Titans"
+    assert engine.ask("How many points did GT get?")["answer"] == "Gujarat Titans · 20 points"
+    assert engine.ask("Highest score for Kohli")["source_data"][0]["runs"] == 73
+    assert engine.ask("RR runs", FINAL)["answer"] == "130 runs"
+    assert engine.ask("powerplay wickets", FINAL)["answer"] == "1 wicket"
+    assert engine.ask("Who scored the highest runs?")["source_data"][0]["runs"] == 863
+
+
+def test_phase():
+    result = engine.ask("Top 10 teams by powerplay runs")["source_data"]
+    with duckdb.connect(DB, read_only=True) as db:
+        expected = dict(
+            db.execute(
+                "select team,sum(runs) from deliveries where over_no<=6 group by team"
+            ).fetchall()
+        )
+    assert {row["team"]: row["runs"] for row in result} == expected

@@ -111,7 +111,8 @@ function App() {
     [loading, setLoading] = useState(false),
     [table, setTable] = useState(false),
     [history, setHistory] = useState<Query[]>([]);
-  const ticket = useRef(0);
+  const ticket = useRef(0),
+    apiKey = useRef("");
   async function ask(query: Query) {
     const seq = ++ticket.current;
     setMid(query.match_id || 0);
@@ -122,11 +123,18 @@ function App() {
     setLoading(true);
     setResult(undefined);
     try {
-      const response = await fetch("/infer", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(query),
-      });
+      const send = (key: string) =>
+        fetch("/infer", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "X-API-Key": key },
+          body: JSON.stringify(query),
+        });
+      let response = await send(apiKey.current);
+      if (response.status === 401 && seq === ticket.current) {
+        apiKey.current =
+          window.prompt("Enter the API key for this server") || "";
+        if (apiKey.current) response = await send(apiKey.current);
+      }
       const data = await response.json();
       if (seq !== ticket.current) return;
       if (!response.ok)

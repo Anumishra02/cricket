@@ -26,7 +26,20 @@ class CricketOrchestrator:
             if "over" in r:
                 name = f"Over {r['over']}"
             value = r[p.metric]
-            return (f"{name} · " if name else "") + f"{value} {p.metric.replace('_', ' ')}"
+            if p.metric == "winner":
+                return value
+            unit = p.metric.replace("_", " ")
+            if value == 1 and unit in (
+                "runs",
+                "wickets",
+                "sixes",
+                "fours",
+                "dots",
+                "balls",
+                "points",
+            ):
+                unit = "six" if unit == "sixes" else unit[:-1]
+            return (f"{name} · " if name else "") + f"{value} {unit}"
 
         answer = "; ".join(map(label, data))
         used = False
