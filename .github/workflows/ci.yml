@@ -1,0 +1,27 @@
+name: Test Crease
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python: ["3.11", "3.13"]
+    env:
+      TRANSFORMERS_OFFLINE: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: pip install -r requirements.txt pytest httpx ruff
+      - run: ruff check .
+      - run: npm ci --prefix frontend && npm run build --prefix frontend
+      - run: python -m database.build_ipl_db
+      - run: python -m pytest -q
+      - run: python -m evaluation.benchmark
+      - run: python -m training.generate_qa
