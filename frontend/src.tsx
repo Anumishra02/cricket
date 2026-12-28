@@ -13,6 +13,8 @@ import {
   Download,
   Activity,
 } from "lucide-react";
+import "@fontsource-variable/manrope";
+import { BlendCursor } from "@/components/ui/blend-cursor";
 import "./style.css";
 type Row = Record<string, string | number>;
 type ResponseData = {
@@ -37,69 +39,6 @@ const match = [
   "Run rate",
 ];
 const clean = (s: string) => s.replaceAll("_", " ");
-function Ground() {
-  return (
-    <svg className="art" viewBox="0 0 370 220" aria-hidden="true">
-      {[155, 129, 103, 77].map((r) => (
-        <ellipse
-          key={r}
-          cx="217"
-          cy="122"
-          rx={r * 1.27}
-          ry={r * 0.71}
-          transform="rotate(-22 217 122)"
-          fill="none"
-          stroke="#beffad"
-          opacity=".19"
-        />
-      ))}
-      <g transform="translate(210 120) rotate(-24) skewX(24)">
-        <rect
-          x="-115"
-          y="-32"
-          width="230"
-          height="64"
-          fill="#c9fe81"
-          opacity=".21"
-        />
-        {[-1, 1].map((i) => (
-          <path
-            key={i}
-            d={"M" + i * 85 + " -44v88 M" + i * 103 + " -32v64"}
-            stroke="#daffb9"
-            opacity=".8"
-          />
-        ))}
-      </g>
-      {[0, 7, 14].map((i) => (
-        <path
-          key={i}
-          d={"M" + (277 + i) + " " + (90 - i * 0.5) + "v-50"}
-          stroke="#deff9a"
-          strokeWidth="4"
-          strokeLinecap="round"
-        />
-      ))}
-      <path
-        d="M70 185 Q172 -65 246 114 Q270 47 354 75"
-        fill="none"
-        strokeDasharray="5 6"
-        stroke="#ddffb0"
-        opacity=".8"
-      />
-      <g transform="translate(168 66) rotate(32)">
-        <circle r="27" fill="#ff734f" />
-        <path
-          d="M-6 -26Q9 0 -6 26 M0 -27Q15 0 0 27"
-          stroke="#fff2dc"
-          strokeWidth="2"
-          strokeDasharray="3 2"
-          fill="none"
-        />
-      </g>
-    </svg>
-  );
-}
 function App() {
   const [games, setGames] = useState<Row[]>([]),
     [mid, setMid] = useState(0),
@@ -173,26 +112,31 @@ function App() {
     max = Math.max(...rows.map((r) => Number(r[metric])));
   return (
     <>
+      <BlendCursor size={14} grow={4} pull={0.13} />
       <header>
         <div className="wrap nav">
           <b className="brand">
-            <i>///</i> Crease
+            <i aria-hidden="true">
+              <Activity size={24} />
+            </i>{" "}
+            Crease
           </b>
           <span className="tag">Cricket analytics</span>
-          <a href="/docs">
-            API docs <ArrowUpRight size={15} />
+          <a href="/docs" data-magnetic>
+            <span>API docs</span>
+            <ArrowUpRight size={15} />
           </a>
         </div>
       </header>
       <main className="wrap">
         <section className="hero">
-          <Ground />
           <small>
-            <Activity size={16} /> IPL 2022 &nbsp; / &nbsp;{" "}
-            {games.length || "—"} MATCHES
+            <i /> IPL 2022 &nbsp; / &nbsp; {games.length || "—"} MATCHES
           </small>
-          <h1>Ask about cricket.</h1>
-          <p>Explore the season, one delivery at a time.</p>
+          <h1 data-cursor-text="IPL 22">
+            Ask about <em>cricket.</em>
+          </h1>
+          <p>Explore every match, player and over of IPL 2022.</p>
           <div className="scope">
             <label>
               <Trophy size={16} />
@@ -237,15 +181,13 @@ function App() {
             <input
               aria-label="Question"
               placeholder={
-                mid
-                  ? "How many runs in overs 10 to 15?"
-                  : "Who scored the most runs in IPL 2022?"
+                mid ? "Runs in overs 10–15?" : "Who scored most runs?"
               }
               maxLength={300}
               value={q}
               onChange={(e) => setQ(e.target.value)}
             />
-            <button aria-label="Ask question">
+            <button data-magnetic aria-label="Ask question">
               <span>Ask</span>
               <ArrowRight size={20} />
             </button>
@@ -254,6 +196,7 @@ function App() {
         <div className="chips">
           {(mid ? match : season).map((s) => (
             <button
+              aria-pressed={asked === s}
               className={asked === s ? "active" : ""}
               key={s}
               onClick={() => run(s)}
@@ -264,7 +207,10 @@ function App() {
         </div>
         <div className="grid">
           <article aria-live="polite">
-            <small>ANSWER</small>
+            <small>
+              <ChartNoAxesColumn size={17} />{" "}
+              {rows.length > 1 ? "ANALYSIS" : "ANSWER"}
+            </small>
             <h2>{asked}</h2>
             {loading && <p>Reading deliveries…</p>}
             {error && <p role="alert">{error}</p>}
@@ -277,6 +223,7 @@ function App() {
                   <button
                     title="Chart"
                     aria-label="Chart"
+                    aria-pressed={!table}
                     className={!table ? "active" : ""}
                     onClick={() => setTable(false)}
                   >
@@ -285,6 +232,7 @@ function App() {
                   <button
                     title="Source data"
                     aria-label="Source data"
+                    aria-pressed={table}
                     className={table ? "active" : ""}
                     onClick={() => setTable(true)}
                   >
@@ -337,6 +285,7 @@ function App() {
                 ) : (
                   rows.map((r, i) => (
                     <div className="bar" key={i}>
+                      <i>{String(i + 1).padStart(2, "0")}</i>
                       <span>
                         {r.player ||
                           r.batter ||
@@ -367,19 +316,39 @@ function App() {
             )}
           </article>
           <aside>
-            <small>
-              <History size={16} /> RECENT QUESTIONS
-            </small>
-            {history.map((h, i) => (
-              <button key={i} onClick={() => ask(h)}>
-                {h.question}
-                <em>
-                  {h.match_id
-                    ? "Match " + h.match_id + " · Innings " + h.innings
-                    : "Full tournament"}
-                </em>
-              </button>
-            ))}
+            {!mid && (
+              <section className="season">
+                <small>
+                  <Trophy size={16} /> IPL 2022
+                </small>
+                <h3>Season records</h3>
+                {[
+                  ["Orange Cap", "Most runs"],
+                  ["Purple Cap", "Most wickets"],
+                  ["Champions", "Who won IPL 2022?"],
+                ].map(([name, question]) => (
+                  <button key={name} onClick={() => run(question)}>
+                    {name}
+                    <ArrowUpRight size={17} />
+                  </button>
+                ))}
+              </section>
+            )}
+            <section>
+              <small>
+                <History size={16} /> RECENT QUESTIONS
+              </small>
+              {history.map((h, i) => (
+                <button key={i} onClick={() => ask(h)}>
+                  {h.question}
+                  <em>
+                    {h.match_id
+                      ? "Match " + h.match_id + " · Innings " + h.innings
+                      : "Full tournament"}
+                  </em>
+                </button>
+              ))}
+            </section>
           </aside>
         </div>
       </main>

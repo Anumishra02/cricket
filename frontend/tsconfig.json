@@ -5,7 +5,8 @@
     "moduleResolution": "Bundler",
     "jsx": "react-jsx",
     "strict": true,
-    "skipLibCheck": true
+    "skipLibCheck": true,
+    "paths": { "@/*": ["./*"] }
   },
-  "include": ["src.tsx"]
+  "include": ["src.tsx", "components", "lib"]
 }
