@@ -522,3 +522,110 @@ body:before {
     font-size: 13px;
   }
 }
+
+.overview,
+.guidehead {
+  display: flex;
+  align-items: center;
+}
+.overview {
+  margin: 20px 0;
+  gap: 18px;
+  color: #deebdf;
+  font-size: 13px;
+  text-shadow: 0 1px 5px #031007;
+}
+.overview div + div {
+  border-left: 1px solid #ffffff42;
+  padding-left: 18px;
+}
+.overview b {
+  display: block;
+  font-size: 22px;
+  line-height: 1.25;
+  color: white;
+}
+dialog {
+  margin: auto;
+  width: min(650px, 94vw);
+  height: min(720px, 90dvh);
+  background: #12241cfa;
+  color: white;
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  padding: 24px;
+  overscroll-behavior: contain;
+}
+dialog::backdrop {
+  background: #020904bb;
+  backdrop-filter: blur(8px);
+}
+body:has(dialog[open]) {
+  overflow: hidden;
+}
+.guidehead {
+  justify-content: space-between;
+}
+.guidehead button {
+  height: 44px;
+  width: 44px;
+  justify-content: center;
+}
+dialog p,
+.about {
+  font-size: 14px;
+  line-height: 1.65;
+  margin: 12px 0;
+}
+dialog .chips {
+  margin: 20px 0;
+}
+.example {
+  width: 100%;
+  min-height: 48px;
+  text-align: left;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--line);
+}
+.example:hover,
+summary:hover,
+.guidehead button:hover {
+  color: var(--lime);
+}
+dialog section {
+  margin-top: 22px;
+}
+summary {
+  cursor: pointer;
+  padding: 12px 0;
+  font-size: 14px;
+}
+code,
+pre {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  font-size: 13px;
+  color: var(--lime);
+}
+@media (max-width: 620px) {
+  .overview {
+    gap: 9px;
+    font-size: 12px;
+    background: #081a11ac;
+    width: fit-content;
+    padding: 10px;
+    border-radius: 14px;
+  }
+  .overview div + div {
+    padding-left: 9px;
+  }
+  .overview b {
+    font-size: 18px;
+  }
+  dialog {
+    padding: 16px;
+  }
+  .guidehead h2 {
+    font-size: 20px;
+  }
+}

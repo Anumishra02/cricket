@@ -105,3 +105,21 @@ def test_phase():
             ).fetchall()
         )
     assert {row["team"]: row["runs"] for row in result} == expected
+
+
+def test_discovery():
+    assert client.get("/season").json() == {
+        "matches": 74,
+        "teams": 10,
+        "deliveries": 17912,
+        "players": 190,
+    }
+    assert engine.ask("Best bowling figures in an innings")["answer"] == "Jasprit Bumrah · 5/10"
+    assert engine.ask("Highest individual innings")["source_data"][0]["runs"] == 140
+    assert engine.ask("Powerplay score in match 1")["match_id"] == 1304047
+    assert engine.ask("Who won match 1?")["answer"] == "Kolkata Knight Riders"
+    assert len(engine.ask("Playoff qualifiers")["source_data"]) == 4
+    assert (
+        engine.ask("Which team finished top of the points table?")["answer"]
+        == "Gujarat Titans · 20 points"
+    )

@@ -5,10 +5,9 @@ export default {
   resolve: { alias: { "@": fileURLToPath(new URL(".", import.meta.url)) } },
   server: {
     proxy: Object.fromEntries(
-      ["/infer", "/matches", "/docs", "/openapi.json"].map((path) => [
-        path,
-        "http://localhost:7860",
-      ]),
+      ["/infer", "/matches", "/season", "/docs", "/openapi.json"].map(
+        (path) => [path, "http://localhost:7860"],
+      ),
     ),
   },
 };

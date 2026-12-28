@@ -12,6 +12,8 @@ import {
   ChevronDown,
   Download,
   Activity,
+  BookOpen,
+  X,
 } from "lucide-react";
 import "@fontsource-variable/manrope";
 import { BlendCursor } from "@/components/ui/blend-cursor";
@@ -39,7 +41,46 @@ const match = [
   "Run rate",
 ];
 const clean = (s: string) => s.replaceAll("_", " ");
+const examples: Record<string, string[]> = {
+  Batting: [
+    "Top 5 run scorers",
+    "Most fours",
+    "Best batting average",
+    "Total sixes",
+  ],
+  Bowling: [
+    "Top 5 wicket takers",
+    "Best economy rate",
+    "Best bowling figures in an innings",
+  ],
+  Standings: ["Points table", "Playoff qualifiers", "Compare teams by NRR"],
+  Records: [
+    "Highest team score",
+    "Highest individual innings",
+    "Total boundaries",
+    "Who won the final?",
+  ],
+  Player: [
+    "How many runs did Jos Buttler score?",
+    "Virat Kohli batting average",
+    "Jasprit Bumrah wickets",
+  ],
+  Match: [
+    "Powerplay score in match 1",
+    "Death over runs in match 12",
+    "Who won match 1?",
+    "Second innings score in the final",
+  ],
+  Team: [
+    "Which team hit the most sixes?",
+    "How many wins did GT have?",
+    "Top 5 teams by powerplay runs",
+  ],
+};
 function App() {
+  const [overview, setOverview] = useState<Record<string, number>>({});
+  const [category, setCategory] = useState("All");
+  const guide = useRef<HTMLDialogElement>(null);
   const [games, setGames] = useState<Row[]>([]),
     [mid, setMid] = useState(0),
     [inn, setInn] = useState(1),
@@ -83,7 +124,16 @@ function App() {
             : data.error || "Check your question.",
         );
       setResult(data);
-      setTable(data.metric === "points");
+      setMid(data.match_id || 0);
+      setInn(data.innings || 1);
+      query = {
+        question: query.question,
+        match_id: data.match_id || undefined,
+        innings: data.innings || 1,
+      };
+      setTable(
+        ["points", "nrr"].includes(data.metric) && data.source_data.length > 1,
+      );
       setHistory((h) =>
         [
           query,
@@ -101,6 +151,14 @@ function App() {
     ask({ question, match_id: id || undefined, innings: i });
   }
   useEffect(() => {
+    fetch("/season")
+      .then((r) => {
+        if (r.ok) return r.json();
+      })
+      .then((data) => {
+        if (data) setOverview(data);
+      })
+      .catch(() => setOverview({}));
     fetch("/matches")
       .then((r) => r.json())
       .then(setGames)
@@ -137,6 +195,18 @@ function App() {
             Ask about <em>cricket.</em>
           </h1>
           <p>Explore every match, player and over of IPL 2022.</p>
+          <div className="overview">
+            {[
+              ["teams", "Teams"],
+              ["deliveries", "Deliveries"],
+              ["players", "Batters & bowlers"],
+            ].map(([key, title]) => (
+              <div key={key}>
+                <b>{overview[key]?.toLocaleString("en-US") || "—"}</b>
+                {title}
+              </div>
+            ))}
+          </div>
           <div className="scope">
             <label>
               <Trophy size={16} />
@@ -204,7 +274,64 @@ function App() {
               {s}
             </button>
           ))}
+          <button
+            onClick={() => guide.current?.showModal()}
+            aria-haspopup="dialog"
+          >
+            <BookOpen size={16} />
+            Browse questions
+          </button>
         </div>
+        <dialog aria-labelledby="guide-title" ref={guide}>
+          <div className="guidehead">
+            <h2 id="guide-title">Browse questions</h2>
+            <button
+              aria-label="Close questions"
+              onClick={() => guide.current?.close()}
+            >
+              <X />
+            </button>
+          </div>
+          <p>
+            Examples open the full season or the match named in the question.
+            Match scores start with the first innings unless specified.
+          </p>
+          <div className="chips">
+            {["All", ...Object.keys(examples)].map((c) => (
+              <button
+                key={c}
+                className={category === c ? "active" : ""}
+                aria-pressed={category === c}
+                onClick={() => setCategory(c)}
+              >
+                {c}
+              </button>
+            ))}
+          </div>
+          {Object.entries(examples)
+            .filter(([c]) => category === "All" || category === c)
+            .map(([c, questions]) => (
+              <section key={c}>
+                <small>{c.toUpperCase()}</small>
+                {questions.map((question) => (
+                  <button
+                    className="example"
+                    key={question}
+                    onClick={() => {
+                      guide.current?.close();
+                      run(question, 0, 1);
+                      document
+                        .querySelector("article")
+                        ?.scrollIntoView({ block: "nearest" });
+                    }}
+                  >
+                    {question}
+                    <ArrowUpRight size={16} />
+                  </button>
+                ))}
+              </section>
+            ))}
+        </dialog>
         <div className="grid">
           <article aria-live="polite">
             <small>
@@ -348,6 +475,36 @@ function App() {
                   </em>
                 </button>
               ))}
+            </section>
+            <section>
+              <small>ABOUT THE DATA</small>
+              <p className="about">
+                Cricsheet supplies the IPL 2022 ball-by-ball data. Delivery
+                counts include wides and no-balls. Players count once if they
+                faced a delivery or bowled.
+              </p>
+              <details>
+                <summary>How answers are calculated</summary>
+                <p className="about">
+                  DuckDB and Pandas calculate the numbers. Choose the table icon
+                  for source rows. Powerplay covers overs 1–6, middle overs 7–15
+                  and death overs 16–20. Rankings for economy require 120 legal
+                  balls and batting averages require five dismissals.
+                </p>
+              </details>
+              <details>
+                <summary>Explore in TablePlus</summary>
+                <p className="about">
+                  From the project root run{" "}
+                  <code>python -m database.build_ipl_db</code>. Connect to{" "}
+                  <code>season.duckdb</code> with DuckDB support and try this
+                  query.
+                </p>
+                <pre>
+                  SELECT player, runs, sixes FROM tournament_batting ORDER BY
+                  runs DESC LIMIT 10
+                </pre>
+              </details>
             </section>
           </aside>
         </div>

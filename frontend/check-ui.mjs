@@ -40,6 +40,15 @@ try {
       .getByText("Gujarat Titans", { exact: true })
       .first()
       .waitFor({ timeout: 4000 });
+    await page.getByText("17,912").waitFor({ timeout: 3000 });
+    await page.getByText("Browse questions", { exact: true }).first().click();
+    await page.getByRole("button", { name: "Bowling", exact: true }).click();
+    await page
+      .getByText("Best bowling figures in an innings", { exact: true })
+      .click();
+    await page
+      .getByText("Jasprit Bumrah · 5/10", { exact: true })
+      .waitFor({ timeout: 4000 });
     await page.close();
   }
 } finally {

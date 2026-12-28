@@ -43,12 +43,31 @@ def identify(q, names):
 
 
 class DuckDBEngine:
+    def overview(self):
+        with duckdb.connect(DB, read_only=True) as db:
+            return rows(
+                db.execute("""select (select count(*) from matches) matches,
+                count(*) deliveries, count(distinct team) teams,
+                (select count(*) from (select batter from deliveries union select bowler from deliveries)) players
+                from deliveries""")
+            )[0]
+
     def matches(self):
         with duckdb.connect(DB, read_only=True) as db:
             return rows(db.execute("select * from matches order by played desc,match_id desc"))
 
     def query(self, q, p, mid, inn):
         with duckdb.connect(DB, read_only=True) as db:
+            if p.intent == "bowling_figures":
+                where = "where match_id=? and innings_no=?" if mid else ""
+                return rows(
+                    db.execute(
+                        f"""select player,team,wickets,conceded,balls,title,played,match_id
+                    from bowling_performances join matches using(match_id) {where}
+                    order by wickets desc, conceded, balls, player limit 1""",
+                        [mid, inn] if mid else [],
+                    )
+                )
             if p.intent == "winner":
                 if mid:
                     return rows(
@@ -73,7 +92,10 @@ class DuckDBEngine:
                     raise ValueError("Select the season for standings.")
                 if selected:
                     return rows(db.execute("select * from standings where team=?", selected))
-                return rows(db.execute("select * from standings order by points desc,nrr desc"))
+                order = "nrr desc" if p.metric == "nrr" else "points desc,nrr desc"
+                return rows(
+                    db.execute(f"select * from standings order by {order} limit ?", [p.limit])
+                )
             names = [
                 r[0]
                 for r in db.execute(

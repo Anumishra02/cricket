@@ -36,6 +36,11 @@ def health():
     return {"ok": True}
 
 
+@app.get("/season")
+def overview():
+    return engine.db.overview()
+
+
 @app.get("/matches")
 def matches():
     return engine.db.matches()

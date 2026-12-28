@@ -54,11 +54,17 @@ class QueryRouter:
                 break
         else:
             metric = ""
+        if "bowling figures" in q:
+            return QueryPlan("bowling_figures", "wickets")
+        if "individual innings" in q:
+            return QueryPlan("individual", "runs", limit)
+        if "playoff" in q and re.search("qualif|team|made", q):
+            return QueryPlan("standings", "points", 4)
         if re.search(r"\b(who won|champions?|winner)\b", q) and "cap" not in q:
             return QueryPlan("winner", "winner")
         if re.search(r"\b(standings|points|wins|losses|nrr)\b", q):
             metric = next((m for m in ("wins", "losses", "nrr") if m in q), "points")
-            return QueryPlan("standings", metric, 10)
+            return QueryPlan("standings", metric, 1 if "finished top" in q else 10)
         if re.search("over.by.over|each over|every over", q):
             return QueryPlan("overs", "runs")
         span = re.search(r"overs?\s*(\d+)\s*(?:to|through|[-–])\s*(\d+)", q)
