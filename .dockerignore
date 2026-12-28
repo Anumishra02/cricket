@@ -1,0 +1,10 @@
+.git
+.venv
+.env
+*.zip
+*.duckdb*
+**/__pycache__
+frontend/node_modules
+frontend/dist
+adapter
+*.jsonl
