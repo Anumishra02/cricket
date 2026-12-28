@@ -476,37 +476,39 @@ function App() {
                 </button>
               ))}
             </section>
-            <section>
+          </aside>
+          <section className="data-strip" aria-label="About the data">
+            <div>
               <small>ABOUT THE DATA</small>
               <p className="about">
                 Cricsheet supplies the IPL 2022 ball-by-ball data. Delivery
                 counts include wides and no-balls. Players count once if they
                 faced a delivery or bowled.
               </p>
-              <details>
-                <summary>How answers are calculated</summary>
-                <p className="about">
-                  DuckDB and Pandas calculate the numbers. Choose the table icon
-                  for source rows. Powerplay covers overs 1–6, middle overs 7–15
-                  and death overs 16–20. Rankings for economy require 120 legal
-                  balls and batting averages require five dismissals.
-                </p>
-              </details>
-              <details>
-                <summary>Explore in TablePlus</summary>
-                <p className="about">
-                  From the project root run{" "}
-                  <code>python -m database.build_ipl_db</code>. Connect to{" "}
-                  <code>season.duckdb</code> with DuckDB support and try this
-                  query.
-                </p>
-                <pre>
-                  SELECT player, runs, sixes FROM tournament_batting ORDER BY
-                  runs DESC LIMIT 10
-                </pre>
-              </details>
-            </section>
-          </aside>
+            </div>
+            <details>
+              <summary>How answers are calculated</summary>
+              <p className="about">
+                DuckDB and Pandas calculate the numbers. Choose the table icon
+                for source rows. Powerplay covers overs 1–6, middle overs 7–15
+                and death overs 16–20. Rankings for economy require 120 legal
+                balls and batting averages require five dismissals.
+              </p>
+            </details>
+            <details>
+              <summary>Explore in TablePlus</summary>
+              <p className="about">
+                From the project root run{" "}
+                <code>python -m database.build_ipl_db</code>. Connect to{" "}
+                <code>season.duckdb</code> with DuckDB support and try this
+                query.
+              </p>
+              <pre>
+                SELECT player, runs, sixes FROM tournament_batting ORDER BY runs
+                DESC LIMIT 10
+              </pre>
+            </details>
+          </section>
         </div>
       </main>
     </>

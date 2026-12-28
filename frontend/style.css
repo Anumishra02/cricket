@@ -104,6 +104,7 @@ label {
 form,
 article,
 aside section,
+.data-strip,
 .tools button,
 .tools a {
   border: 1px solid var(--line);
@@ -244,7 +245,8 @@ main > .grid {
   align-items: start;
 }
 article,
-aside section {
+aside section,
+.data-strip {
   border-radius: 26px;
   background: linear-gradient(145deg, #26382fba, #101e18eb);
   padding: 28px 30px;
@@ -464,7 +466,8 @@ th {
     height: 46px;
   }
   article,
-  aside section {
+  aside section,
+  .data-strip {
     padding: 21px 16px;
   }
   h2 {
@@ -627,5 +630,52 @@ pre {
   }
   .guidehead h2 {
     font-size: 20px;
+  }
+}
+
+.data-strip {
+  grid-column: 1/-1;
+  display: grid;
+  grid-template-columns: 1.5fr 1fr 1fr;
+  gap: 24px;
+  align-items: start;
+}
+.data-strip .about {
+  margin-bottom: 0;
+}
+.data-strip details {
+  border-left: 1px solid var(--line);
+  padding-left: 24px;
+  min-width: 0;
+}
+.data-strip summary {
+  font-weight: 700;
+}
+.data-strip summary::marker {
+  color: var(--lime);
+}
+@media (min-width: 901px) {
+  main > .grid {
+    align-items: stretch;
+  }
+  main > .grid > aside {
+    display: flex;
+    flex-direction: column;
+  }
+  aside section:last-child {
+    flex: 1;
+    max-height: 310px;
+    overflow: auto;
+  }
+}
+@media (max-width: 900px) {
+  .data-strip {
+    grid-template-columns: 100%;
+    gap: 12px;
+  }
+  .data-strip details {
+    border-left: none;
+    border-top: 1px solid var(--line);
+    padding: 0;
   }
 }
